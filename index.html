@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>REDES WISP • S‑MART Control Center ULTRA</title>
+  <meta name="description" content="Generador MikroTik: Balanceo PCC/NTH + Failover (Ping/Netwatch) + Queue Tree. Diseño ULTRA animado." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <span class="ring r1"></span>
+          <span class="ring r2"></span>
+          <span class="spark"></span>
+        </div>
+        <div class="brandTxt">
+          <div class="pill">
+            <span class="dot"></span>
+            <span class="t1">REDES WISP</span>
+            <span class="sep">•</span>
+            <span class="t2">S‑MART</span>
+          </div>
+          <h1>Control Center <span class="grad">ULTRA</span></h1>
+          <p class="sub">Balanceo PCC/NTH + Failover (Ping/Netwatch) + Queue Tree • RouterOS v6/v7</p>
+        </div>
+      </div>
+
+      <div class="quick">
+        <div class="qCard">
+          <div class="k">AUTO</div>
+          <div class="v"><span id="liveState" class="live">LIVE</span></div>
+        </div>
+        <div class="qCard">
+          <div class="k">WAN</div>
+          <div class="v" id="wanCountLive">2</div>
+        </div>
+        <div class="qCard">
+          <div class="k">MODOS</div>
+          <div class="v">PCC / NTH</div>
+        </div>
+        <button id="btnTheme" class="themeBtn" type="button" title="Cambiar tema">
+          <span class="ico">✨</span><span class="txt">Tema</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="cardHead">
+          <h2>Configuración</h2>
+          <div class="chip">v2026</div>
+        </div>
+
+        <div class="form">
+          <div class="row">
+            <div class="field">
+              <label>Versión RouterOS</label>
+              <select id="version">
+                <option value="7">v7</option>
+                <option value="6">v6</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Modo Balanceo</label>
+              <select id="mode">
+                <option value="PCC">PCC</option>
+                <option value="NTH">NTH</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Interfaz LAN</label>
+              <input id="lan" value="LAN" placeholder="Ej: bridge / LAN / ether2" />
+            </div>
+
+            <div class="field">
+              <label>Cantidad de WAN</label>
+              <input id="wans" type="number" min="2" max="200" value="2" />
+              <div class="miniHint">Tip: puedes subir hasta 200 WAN.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field span2">
+              <label>WAN principal (default route)</label>
+              <select id="mainWan"></select>
+            </div>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle">
+              <input id="mkLocalBypass" type="checkbox" checked />
+              <span class="tg">
+                <span class="ttl">BYPASS local RFC1918 (LOCAL‑IP)</span>
+                <span class="subt">Evita marcar tráfico interno</span>
+              </span>
+              <span class="sw" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle">
+              <input id="mkAddrLists" type="checkbox" checked />
+              <span class="tg">
+                <span class="ttl">Address‑List ISPx (24h)</span>
+                <span class="subt">IPs por WAN, automático</span>
+              </span>
+              <span class="sw" aria-hidden="true"></span>
+            </label>
+
+            <label class="toggle">
+              <input id="mkSticky" type="checkbox" checked />
+              <span class="tg">
+                <span class="ttl">STICKY 24h</span>
+                <span class="subt">1 IP = 1 WAN (no se duplica)</span>
+              </span>
+              <span class="sw" aria-hidden="true"></span>
+            </label>
+
+            <div class="fail">
+              <div class="failTop">
+                <div>
+                  <div class="small">Failover</div>
+                  <div class="big">Tipo</div>
+                </div>
+                <div class="tag">PRO</div>
+              </div>
+
+              <select id="failoverType">
+                <option value="none">OFF</option>
+                <option value="ping">Check‑Gateway=Ping</option>
+                <option value="netwatch" selected>Netwatch Ping (deshabilita rutas)</option>
+              </select>
+
+              <div class="miniHint">Netwatch exige Host Check DIFERENTE por WAN.</div>
+<div class="fail">
+  <div class="failTop">
+    <div>
+      <div class="small">STARTUP-DELAY</div>
+    </div>
+  </div>
+  <div class="btnGroup">
+    <button type="button" class="optBtn active" data-delay="10s">10s</button>
+    <button type="button" class="optBtn" data-delay="300s">5m</button>
+    <button type="button" class="optBtn" data-delay="0s">0s</button>
+  </div>
+
+  <div class="failTop" style="margin-top:15px">
+    <div>
+      <div class="small">ANTI-FUGA</div>
+    </div>
+  </div>
+  <div class="btnGroup">
+    <button type="button" class="optBtn active" id="antiOn">ON</button>
+    <button type="button" class="optBtn" id="antiOff">OFF</button>
+  </div>
+
+  <input type="hidden" id="startupDelay" value="10s">
+  <input type="hidden" id="antiFugaState" value="on">
+  <!-- ===== BLOQUEO ICMP BUTTON ===== -->
+  <div class="failTop" style="margin-top:15px">
+    <div>
+      <div class="small">BLOQUEO ICMP (HOST CHECK)</div>
+    </div>
+  </div>
+  <div class="btnGroup">
+    <button type="button" class="optBtn active" id="icmpOn">ON</button>
+    <button type="button" class="optBtn" id="icmpOff">OFF</button>
+  </div>
+  <input type="hidden" id="icmpBlockState" value="on">
+
+</div>
+
+            </div>
+
+            <label class="toggle">
+              <input id="mkQueueTree" type="checkbox" checked />
+              <span class="tg">
+                <span class="ttl">PCQ + Queue Tree</span>
+                <span class="subt">Download/Upload por WAN</span>
+              </span>
+              <span class="sw" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Marca/Brand</label>
+              <input id="brand" value="REDES WISP" />
+            </div>
+            <div class="field">
+              <label>Teléfono</label>
+              <input id="phone" value="+18096286215" />
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="cardHead">
+          <h2>WANs</h2>
+          <div class="chip chip2">Acordeón</div>
+        </div>
+
+        <div class="toolbar">
+          <button class="toolBtn" id="btnExpandAll" type="button">Expandir</button>
+          <button class="toolBtn" id="btnCollapseAll" type="button">Colapsar</button>
+          <div class="sp"></div>
+          <div class="search">
+            <span class="ico">🔎</span>
+            <input id="wanSearch" placeholder="Buscar WAN por nombre/interfaz..." />
+          </div>
+        </div>
+
+        <div id="wanFields" class="wanWrap"></div>
+      </section>
+
+      <section class="card out">
+        <div class="cardHead">
+          <h2>Salida (.rsc)</h2>
+          <div class="chip glow" id="rulesBadge">Auto</div>
+        </div>
+
+        <div class="actions">
+          <button id="btnGen" class="btn primary" type="button">
+            <span class="ico">⚡</span> Generar
+          </button>
+          <button id="btnCopy" class="btn ghost" type="button">
+            <span class="ico">📋</span> Copiar
+          </button>
+          <button id="btnDownload" class="btn accent" type="button">
+            <span class="ico">⬇️</span> Descargar
+          </button>
+        </div>
+
+        <div class="meta">
+          <div class="m">
+            <div class="k">Estado</div>
+            <div class="v" id="statusTxt">Listo</div>
+          </div>
+          <div class="m">
+            <div class="k">Líneas del script</div>
+            <div class="v" id="rulesTxt">—</div>
+          </div>
+        </div>
+
+        <textarea id="output" spellcheck="false" placeholder="Aquí sale el script..." readonly></textarea>
+
+        <div class="hint">
+          <span class="pulse" aria-hidden="true"></span>
+          Se actualiza automáticamente al cambiar cualquier opción.
+        </div>
+
+        <footer class="foot">
+          <span>REDES WISP</span><span class="sep">•</span><span>S‑MART Control Center ULTRA</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+    <div class="tIcon">✅</div>
+    <div class="tTxt" id="toastTxt">Listo</div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
